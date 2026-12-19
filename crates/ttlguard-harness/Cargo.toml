@@ -1,0 +1,15 @@
+[package]
+name = "ttlguard-harness"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+proptest = "1.5"
+soroban-sdk = { version = "30.1.0", features = ["testutils"] }
+trustless-escrow = { path = "../../contracts/escrow" }
+trustless-escrow-buggy = { path = "../../contracts/escrow-buggy" }
+ttlguard-report = { path = "../ttlguard-report" }
+ttlguard-spec = { path = "../ttlguard-spec" }
+
+[dev-dependencies]
+ttlguard-analyzer = { path = "../ttlguard-analyzer" }
