@@ -1,0 +1,16 @@
+contract: escrow
+storage:
+  - key: Escrow(id)
+    class: persistent
+  - key: Config
+    class: instance
+invariants:
+  - name: funds_conserved
+    predicate: "escrow.locked() == escrow.released() + escrow.refunded() + escrow.held()"
+    time: any
+  - name: no_stranded_funds
+    predicate: "escrow.held() == 0 || escrow.is_recoverable(id)"
+    time: advance 500000 ledgers
+  - name: release_gated_by_approval
+    predicate: "!escrow.released || escrow.approved"
+    time: any
