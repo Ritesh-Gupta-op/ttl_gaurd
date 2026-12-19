@@ -4,7 +4,7 @@
 
 ## Run Summary
 
-- **Fuzz cases executed:** 2
+- **Fuzz cases executed:** 1
 - **Max simulated ledger advance:** 100000 ledgers
 - **Static TTL findings:** 3 (3 error(s))
 
@@ -22,14 +22,14 @@
 ### Violation 1: `no_stranded_funds`
 
 - **Time scope:** `advance 500000 ledgers`
-- **Failure reason:** Escrow(3) with 9355 held funds was archived after 27099 ledgers, stranding funds past deadline
-- **Ledger gap causing failure:** `27099` ledgers
+- **Failure reason:** Escrow(3) with 9688 held funds was archived after 19803 ledgers, stranding funds past deadline
+- **Ledger gap causing failure:** `19803` ledgers
 - **Storage entries affected:** `Escrow(3)`
 - **Reproduction test:** `reports/buggy_repro.rs`
 
 **Minimal failing sequence:**
 
-1. `[ledger 100]` **ContractCall::deposit** — deposit(id=3, amount=9355, deadline=+3752 ledgers)
-2. `[ledger 27199]` **LedgerAdvance** — advance_ledgers(+27099 ledgers)
-2. `[ledger 27199]` **ArchivalEvent** — Escrow(3) expired and archived (TTL exhausted at ledger 27199)
+1. `[ledger 100]` **ContractCall::deposit** — deposit(id=3, amount=9688, deadline=+1539 ledgers)
+2. `[ledger 19903]` **LedgerAdvance** — advance_ledgers(+19803 ledgers)
+2. `[ledger 19903]` **ArchivalEvent** — Escrow(3) expired and archived (TTL exhausted at ledger 19903)
 

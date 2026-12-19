@@ -1,7 +1,7 @@
 {
   "contract": "escrow",
   "target_variant": "buggy",
-  "cases_run": 2,
+  "cases_run": 1,
   "max_ledger_advance": 100000,
   "passed": false,
   "static_findings_count": 3,
@@ -10,8 +10,8 @@
     {
       "invariant": "no_stranded_funds",
       "time_scope": "advance 500000 ledgers",
-      "reason": "Escrow(3) with 9355 held funds was archived after 27099 ledgers, stranding funds past deadline",
-      "ledger_gap": 27099,
+      "reason": "Escrow(3) with 9688 held funds was archived after 19803 ledgers, stranding funds past deadline",
+      "ledger_gap": 19803,
       "affected_entries": [
         "Escrow(3)"
       ],
@@ -19,20 +19,20 @@
         {
           "step": 1,
           "event_kind": "ContractCall::deposit",
-          "description": "deposit(id=3, amount=9355, deadline=+3752 ledgers)",
+          "description": "deposit(id=3, amount=9688, deadline=+1539 ledgers)",
           "ledger_sequence": 100
         },
         {
           "step": 2,
           "event_kind": "LedgerAdvance",
-          "description": "advance_ledgers(+27099 ledgers)",
-          "ledger_sequence": 27199
+          "description": "advance_ledgers(+19803 ledgers)",
+          "ledger_sequence": 19903
         },
         {
           "step": 2,
           "event_kind": "ArchivalEvent",
-          "description": "Escrow(3) expired and archived (TTL exhausted at ledger 27199)",
-          "ledger_sequence": 27199
+          "description": "Escrow(3) expired and archived (TTL exhausted at ledger 19903)",
+          "ledger_sequence": 19903
         }
       ],
       "reproduction_test_path": "reports/buggy_repro.rs"
