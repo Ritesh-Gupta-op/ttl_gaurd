@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "contracts/escrow",
+    "contracts/escrow-buggy",
+    "crates/ttlguard-analyzer",
+    "crates/ttlguard-spec",
+    "crates/ttlguard-report",
+    "crates/ttlguard-harness",
+    "crates/ttlguard-cli",
+]
