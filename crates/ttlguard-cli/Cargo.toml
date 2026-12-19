@@ -1,0 +1,16 @@
+[package]
+name = "ttlguard-cli"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "ttlguard"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+serde_json = "1.0"
+ttlguard-analyzer = { path = "../ttlguard-analyzer" }
+ttlguard-harness = { path = "../ttlguard-harness" }
+ttlguard-report = { path = "../ttlguard-report" }
+ttlguard-spec = { path = "../ttlguard-spec" }
