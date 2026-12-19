@@ -136,34 +136,68 @@ flowchart TB
     Spec --> OutFiles
 ```
 
+## Real-World Examples
+
+### 1. Inspecting a Live Stellar Mainnet Contract (`check-deployed`)
+
+Query live on-chain instance and WASM code TTLs for any deployed Soroban contract on Stellar Mainnet or Testnet — for example, the **Soroswap Router** on Stellar Mainnet (`CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH`):
+
+```bash
+cargo run -p ttlguard-cli -- check-deployed \
+  --contract-id CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH \
+  --rpc-url https://mainnet.sorobanrpc.com \
+  --warn-threshold 100000 \
+  --ci
+```
+
+Observed live output:
+
+```text
+TTLGuard Deployed Contract Check
+  Contract ID:    CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH
+  RPC URL:        https://mainnet.sorobanrpc.com
+  Latest Ledger:  66072730
+  Instance TTL:   1182520 ledgers (~68.4 days, liveUntil=67255250) [OK]
+  WASM Code TTL:  1182520 ledgers (~68.4 days, liveUntil=67255250) [OK]
+```
+
+Pass `--ci` to exit non-zero in CI/CD or cron monitoring whenever a deployed contract's TTL drops below `--warn-threshold`.
+
+### 2. Auditing a Trustless Work Escrow Contract Across 500,000 Ledgers
+
+Run static TTL analysis, spec validation, and ledger-time fuzzing against a real-world milestone/approval escrow contract ([contracts/escrow/src/lib.rs](file:///home/kingofpirates/Desktop/daksh/contracts/escrow/src/lib.rs)) and its unextended counterpart ([contracts/escrow-buggy/src/lib.rs](file:///home/kingofpirates/Desktop/daksh/contracts/escrow-buggy/src/lib.rs)):
+
+```bash
+# Static TTL check in CI mode (exits non-zero if any persistent read/write lacks extend_ttl)
+cargo run -p ttlguard-cli -- analyze contracts/escrow/src/lib.rs --ci
+
+# Validate storage classes and time-scoped invariants against the contract AST
+cargo run -p ttlguard-cli -- validate contracts/escrow/src/lib.rs specs/escrow.yaml
+
+# Fuzz across 500,000 simulated ledgers (~29 days of Stellar mainnet ledger time)
+cargo run -p ttlguard-cli -- fuzz \
+  --contract clean \
+  --source contracts/escrow/src/lib.rs \
+  --spec specs/escrow.yaml \
+  --cases 64 \
+  --max-advance 500000
+```
+
 ## Quickstart
 
-Run the 4-step demo (clean 500k-ledger pass -> static analysis -> fuzzer + shrinker -> fix verification):
+Run static TTL analysis on any Soroban contract:
 
 ```bash
-cargo run -p ttlguard-cli -- demo
+cargo run -p ttlguard-cli -- analyze <path/to/contract.rs> --ci
 ```
 
-Run static TTL analysis (with `--ci` to exit non-zero on errors):
-
-```bash
-cargo run -p ttlguard-cli -- analyze contracts/escrow-buggy/src/lib.rs --ci
-cargo run -p ttlguard-cli -- analyze contracts/escrow/src/lib.rs --ci
-```
-
-Validate the YAML spec against a contract:
-
-```bash
-cargo run -p ttlguard-cli -- validate contracts/escrow/src/lib.rs specs/escrow.yaml
-```
-
-Run the fuzzer directly with Markdown/JSON/repro outputs:
+Run the fuzzer with Markdown, JSON, and standalone `.rs` reproduction test outputs:
 
 ```bash
 cargo run -p ttlguard-cli -- fuzz --contract buggy --out-md reports/buggy_report.md --out-json reports/buggy_report.json --repro-out reports/buggy_repro.rs
 ```
 
-Run all tests:
+Run all workspace tests:
 
 ```bash
 cargo test --workspace
