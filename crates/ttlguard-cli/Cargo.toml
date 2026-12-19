@@ -10,6 +10,8 @@ path = "src/main.rs"
 [dependencies]
 clap = { version = "4.5", features = ["derive"] }
 serde_json = "1.0"
+stellar-strkey = "1.0.0"
+stellar-xdr = { version = "30.0.0", features = ["base64"] }
 ttlguard-analyzer = { path = "../ttlguard-analyzer" }
 ttlguard-harness = { path = "../ttlguard-harness" }
 ttlguard-report = { path = "../ttlguard-report" }

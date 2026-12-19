@@ -1,3 +1,5 @@
+mod deployed;
+
 use clap::{Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -68,6 +70,17 @@ enum Commands {
     Demo {
         #[arg(long, default_value = "reports")]
         out_dir: PathBuf,
+    },
+    /// Inspect live TTLs of a deployed Soroban contract via Soroban RPC
+    CheckDeployed {
+        #[arg(long)]
+        contract_id: String,
+        #[arg(long, default_value = "https://soroban-testnet.stellar.org")]
+        rpc_url: String,
+        #[arg(long, default_value_t = 100_000)]
+        warn_threshold: u32,
+        #[arg(long)]
+        ci: bool,
     },
 }
 
@@ -224,6 +237,12 @@ fn main() -> ExitCode {
             }
         }
         Commands::Demo { out_dir } => run_demo(&out_dir),
+        Commands::CheckDeployed {
+            contract_id,
+            rpc_url,
+            warn_threshold,
+            ci,
+        } => deployed::run_check_deployed(&contract_id, &rpc_url, warn_threshold, ci),
     }
 }
 
