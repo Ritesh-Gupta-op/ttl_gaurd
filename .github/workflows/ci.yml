@@ -1,0 +1,41 @@
+name: TTLGuard CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+      - name: Run TTLGuard static analysis (clean escrow)
+        run: cargo run -p ttlguard-cli -- analyze contracts/escrow/src/lib.rs --ci
+
+      - name: Validate YAML invariant spec
+        run: cargo run -p ttlguard-cli -- validate contracts/escrow/src/lib.rs specs/escrow.yaml
+
+      - name: Run 500k-ledger fuzz check (clean escrow)
+        run: >
+          cargo run -p ttlguard-cli -- fuzz
+          --contract clean
+          --source contracts/escrow/src/lib.rs
+          --spec specs/escrow.yaml
+          --cases 64
+          --max-advance 500000
