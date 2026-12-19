@@ -4,6 +4,13 @@
 
 TTLGuard is an expiry-aware invariant testing toolchain for Soroban smart contracts (`soroban-sdk` 30.1.0).
 
+> [!IMPORTANT]
+> **Why TTLGuard Stands Out**
+> - **Live Stellar Mainnet Verification:** Inspects real deployed contracts on-chain via Soroban RPC (`ttlguard check-deployed`) — verified live against the **Soroswap Router** on Mainnet (`CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH`).
+> - **Exposes Hidden Archival Bugs:** Bypasses `soroban-env-host` `Recording`-mode auto-restore by inspecting `env.host().get_stored_entries()` directly for true `live_until_ledger < current_sequence` expiry.
+> - **500,000-Ledger Fuzzing + Shrunk Repros:** Interleaves contract calls with massive ledger-time jumps and delta-minimizes counterexamples into standalone `.rs` regression tests.
+> - **CI-Ready Static AST Gate:** `ttlguard analyze --ci` catches missing `extend_ttl` calls before deployment and runs automatically in [GitHub Actions CI](file:///home/kingofpirates/Desktop/daksh/.github/workflows/ci.yml).
+
 ## Problem Statement
 
 On Stellar's Soroban runtime, contract storage is subject to **State Archival (TTL expiry)**: persistent entries that are not extended via `extend_ttl` expire and are archived once `live_until_ledger < current_sequence`. If an escrow or vault contract writes or reads persistent state without extending its TTL, user funds can become stranded or unrecoverable after ledger time advances.
