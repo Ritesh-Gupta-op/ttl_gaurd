@@ -6,10 +6,10 @@ TTLGuard is an expiry-aware invariant testing toolchain for Soroban smart contra
 
 > [!IMPORTANT]
 > **Why TTLGuard Stands Out**
-> - **Live Stellar Mainnet Verification:** Inspects real deployed contracts on-chain via Soroban RPC (`ttlguard check-deployed`) — verified live against the **Soroswap Router** on Mainnet (`CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH`).
+> - **Live Stellar Mainnet Verification:** Inspects real deployed contracts on-chain via Soroban RPC (`ttlguard check-deployed`) — verified live against the **Soroswap Router** on Mainnet ([`CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH`](https://stellar.expert/explorer/public/contract/CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH)).
 > - **Exposes Hidden Archival Bugs:** Bypasses `soroban-env-host` `Recording`-mode auto-restore by inspecting `env.host().get_stored_entries()` directly for true `live_until_ledger < current_sequence` expiry.
 > - **500,000-Ledger Fuzzing + Shrunk Repros:** Interleaves contract calls with massive ledger-time jumps and delta-minimizes counterexamples into standalone `.rs` regression tests.
-> - **CI-Ready Static AST Gate:** `ttlguard analyze --ci` catches missing `extend_ttl` calls before deployment and runs automatically in [GitHub Actions CI](file:///home/kingofpirates/Desktop/daksh/.github/workflows/ci.yml).
+> - **CI-Ready Static AST Gate:** `ttlguard analyze --ci` catches missing `extend_ttl` calls before deployment and runs automatically in [GitHub Actions CI](.github/workflows/ci.yml).
 
 ## Problem Statement
 
@@ -27,20 +27,20 @@ TTLGuard combines static analysis, declarative invariant specs, ledger-time fuzz
    - `PersistentWriteWithoutExtendTtl` (Error): persistent key written without `extend_ttl` on that path.
    - `PersistentReadBeforeTtlCheck` (Error): persistent key read before its TTL is extended/checked on a mutating path.
    - `DynamicStorageKeyUncovered` (Warning): dynamic key that cannot be resolved statically and must be exercised by the fuzzer.
-2. **YAML Invariant Spec & Repro Generator (`ttlguard-spec`)** — Validates storage classes and compiles time-scoped invariants (for example: `funds_conserved`, `no_stranded_funds`, `release_gated_by_approval` in [specs/escrow.yaml](file:///home/kingofpirates/Desktop/daksh/specs/escrow.yaml)) and emits standalone `.rs` reproduction tests.
+2. **YAML Invariant Spec & Repro Generator (`ttlguard-spec`)** — Validates storage classes and compiles time-scoped invariants (for example: `funds_conserved`, `no_stranded_funds`, `release_gated_by_approval` in [specs/escrow.yaml](specs/escrow.yaml)) and emits standalone `.rs` reproduction tests.
 3. **Ledger-Time Fuzzer & Shrinker (`ttlguard-harness`)** — Interleaves contract calls with `LedgerAdvance`, `ArchivalEvent`, and `RestoreOp`, inspects `env.host().get_stored_entries()` directly to detect true `live_until_ledger < current_sequence` archival, and delta-minimizes counterexamples.
 4. **Live Deployed Contract Check (`ttlguard check-deployed`)** — Queries Soroban RPC (`getLatestLedger`, `getLedgerEntries`) for any deployed `--contract-id <CONTRACT_ID>` to verify live instance/WASM TTLs against a configurable `--warn-threshold`.
 
 ## Proofs & Verification
 
-- **Static Analysis Proof:** Running `ttlguard analyze` against [contracts/escrow-buggy/src/lib.rs](file:///home/kingofpirates/Desktop/daksh/contracts/escrow-buggy/src/lib.rs) flags 3 errors (`PersistentWriteWithoutExtendTtl` in `deposit` at line 90 and `refund` at line 182; `PersistentReadBeforeTtlCheck` in `refund` at line 170). Running against [contracts/escrow/src/lib.rs](file:///home/kingofpirates/Desktop/daksh/contracts/escrow/src/lib.rs) reports 0 errors.
-- **500,000-Ledger Clean Pass Proof:** [reports/clean_report.md](file:///home/kingofpirates/Desktop/daksh/reports/clean_report.md) ([JSON](file:///home/kingofpirates/Desktop/daksh/reports/clean_report.json)) — 64 fuzz cases executed across 500,000 simulated ledgers with 0 static findings and 0 invariant violations.
-- **Buggy Violation & Shrunk Reproduction Proof:** [reports/buggy_report.md](file:///home/kingofpirates/Desktop/daksh/reports/buggy_report.md) ([JSON](file:///home/kingofpirates/Desktop/daksh/reports/buggy_report.json)) and [reports/buggy_repro.rs](file:///home/kingofpirates/Desktop/daksh/reports/buggy_repro.rs) — minimal counterexample violating `no_stranded_funds` on `Escrow(3)`: `deposit(id=3, amount=9688, deadline=+1539 ledgers)` at ledger `100`, followed by `advance_ledgers(+19803 ledgers)` to ledger `19903`, archiving `Escrow(3)` and stranding `9688` held funds.
+- **Static Analysis Proof:** Running `ttlguard analyze` against [contracts/escrow-buggy/src/lib.rs](contracts/escrow-buggy/src/lib.rs) flags 3 errors (`PersistentWriteWithoutExtendTtl` in `deposit` at line 90 and `refund` at line 182; `PersistentReadBeforeTtlCheck` in `refund` at line 170). Running against [contracts/escrow/src/lib.rs](contracts/escrow/src/lib.rs) reports 0 errors.
+- **500,000-Ledger Clean Pass Proof:** [reports/clean_report.md](reports/clean_report.md) ([JSON](reports/clean_report.json)) — 64 fuzz cases executed across 500,000 simulated ledgers with 0 static findings and 0 invariant violations.
+- **Buggy Violation & Shrunk Reproduction Proof:** [reports/buggy_report.md](reports/buggy_report.md) ([JSON](reports/buggy_report.json)) and [reports/buggy_repro.rs](reports/buggy_repro.rs) — minimal counterexample violating `no_stranded_funds` on `Escrow(3)`: `deposit(id=3, amount=9688, deadline=+1539 ledgers)` at ledger `100`, followed by `advance_ledgers(+19803 ledgers)` to ledger `19903`, archiving `Escrow(3)` and stranding `9688` held funds.
 - **Workspace Test Suite Proof:** `cargo test --workspace` passes all 5 integration tests (`analyzer_tests`: 2 passed, `harness_tests`: 2 passed including `clean_escrow_passes_500k_ledgers` and `buggy_escrow_finds_and_shrinks_violation`, `spec_tests`: 1 passed).
 
 ## Workflow
 
-TTLGuard verifies Soroban contracts through a four-stage pipeline, which also runs automatically in CI via [ci.yml](file:///home/kingofpirates/Desktop/daksh/.github/workflows/ci.yml) on every push and pull request to `master`/`main`:
+TTLGuard verifies Soroban contracts through a four-stage pipeline, which also runs automatically in CI via [.github/workflows/ci.yml](.github/workflows/ci.yml) on every push and pull request to `master`/`main`:
 
 ```mermaid
 flowchart LR
@@ -147,7 +147,7 @@ flowchart TB
 
 ### 1. Inspecting a Live Stellar Mainnet Contract (`check-deployed`)
 
-Query live on-chain instance and WASM code TTLs for any deployed Soroban contract on Stellar Mainnet or Testnet — for example, the **Soroswap Router** on Stellar Mainnet (`CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH`):
+Query live on-chain instance and WASM code TTLs for any deployed Soroban contract on Stellar Mainnet or Testnet — for example, the **Soroswap Router** on Stellar Mainnet ([`CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH`](https://stellar.expert/explorer/public/contract/CAG5LRYQ5JVEUI5TEID72EYOVX44TTUJT5BQR2J6J77FH65PCCFAJDDH)):
 
 ```bash
 cargo run -p ttlguard-cli -- check-deployed \
@@ -172,7 +172,7 @@ Pass `--ci` to exit non-zero in CI/CD or cron monitoring whenever a deployed con
 
 ### 2. Auditing a Trustless Work Escrow Contract Across 500,000 Ledgers
 
-Run static TTL analysis, spec validation, and ledger-time fuzzing against a real-world milestone/approval escrow contract ([contracts/escrow/src/lib.rs](file:///home/kingofpirates/Desktop/daksh/contracts/escrow/src/lib.rs)) and its unextended counterpart ([contracts/escrow-buggy/src/lib.rs](file:///home/kingofpirates/Desktop/daksh/contracts/escrow-buggy/src/lib.rs)):
+Run static TTL analysis, spec validation, and ledger-time fuzzing against a real-world milestone/approval escrow contract ([contracts/escrow/src/lib.rs](contracts/escrow/src/lib.rs)) and its unextended counterpart ([contracts/escrow-buggy/src/lib.rs](contracts/escrow-buggy/src/lib.rs)):
 
 ```bash
 # Static TTL check in CI mode (exits non-zero if any persistent read/write lacks extend_ttl)
