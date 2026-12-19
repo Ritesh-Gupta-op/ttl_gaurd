@@ -95,6 +95,47 @@ flowchart LR
 └── LICENSE                     # MIT License
 ```
 
+## Architecture Diagram
+
+```mermaid
+flowchart TB
+    CLI["ttlguard-cli\n(analyze | validate | fuzz | demo | check-deployed)"]
+
+    subgraph Core["TTLGuard Core Crates"]
+        Analyzer["ttlguard-analyzer\n(syn AST visitor + TTL checks)"]
+        Spec["ttlguard-spec\n(YAML parser, validator & repro.rs)"]
+        Harness["ttlguard-harness\n(proptest fuzzer, executor & shrinker)"]
+        Report["ttlguard-report\n(Markdown & JSON formatter)"]
+    end
+
+    subgraph Inputs["Inputs"]
+        Contracts["Soroban Contracts\n(contracts/escrow, escrow-buggy)"]
+        YamlSpec["Invariant Spec\n(specs/escrow.yaml)"]
+    end
+
+    subgraph Runtime["Execution & RPC"]
+        Host["soroban-env-host\n(get_stored_entries() TTL inspection)"]
+        RPC["Soroban Live RPC\n(getLatestLedger / getLedgerEntries)"]
+    end
+
+    subgraph Outputs["Artifacts"]
+        OutFiles["reports/*_report.md, .json, _repro.rs"]
+    end
+
+    Contracts --> Analyzer
+    YamlSpec --> Spec
+    Analyzer --> Spec
+    CLI --> Analyzer
+    CLI --> Spec
+    CLI --> Harness
+    CLI --> RPC
+    Spec --> Harness
+    Harness <--> Host
+    Harness --> Report
+    Report --> OutFiles
+    Spec --> OutFiles
+```
+
 ## Quickstart
 
 Run the 4-step demo (clean 500k-ledger pass -> static analysis -> fuzzer + shrinker -> fix verification):
