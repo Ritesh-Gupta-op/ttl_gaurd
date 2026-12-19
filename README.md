@@ -31,16 +31,69 @@ TTLGuard combines static analysis, declarative invariant specs, ledger-time fuzz
 - **Buggy Violation & Shrunk Reproduction Proof:** [reports/buggy_report.md](file:///home/kingofpirates/Desktop/daksh/reports/buggy_report.md) ([JSON](file:///home/kingofpirates/Desktop/daksh/reports/buggy_report.json)) and [reports/buggy_repro.rs](file:///home/kingofpirates/Desktop/daksh/reports/buggy_repro.rs) — minimal counterexample violating `no_stranded_funds` on `Escrow(3)`: `deposit(id=3, amount=9688, deadline=+1539 ledgers)` at ledger `100`, followed by `advance_ledgers(+19803 ledgers)` to ledger `19903`, archiving `Escrow(3)` and stranding `9688` held funds.
 - **Workspace Test Suite Proof:** `cargo test --workspace` passes all 5 integration tests (`analyzer_tests`: 2 passed, `harness_tests`: 2 passed including `clean_escrow_passes_500k_ledgers` and `buggy_escrow_finds_and_shrinks_violation`, `spec_tests`: 1 passed).
 
-## Workspace Layout
+## Workflow
 
-- [crates/ttlguard-analyzer](file:///home/kingofpirates/Desktop/daksh/crates/ttlguard-analyzer/src/lib.rs) — `syn`-based static TTL analyzer flagging persistent keys written without `extend_ttl` or read before TTL extension.
-- [crates/ttlguard-spec](file:///home/kingofpirates/Desktop/daksh/crates/ttlguard-spec/src/lib.rs) — YAML invariant spec parser, validator against analyzer output, time-scope compiler (`any`, `advance N ledgers`, `after <event>`), and standalone `.rs` reproduction test generator.
-- [crates/ttlguard-harness](file:///home/kingofpirates/Desktop/daksh/crates/ttlguard-harness/src/lib.rs) — `proptest` ledger-time fuzzer, raw-host archival detector (`env.host().get_stored_entries()`), invariant checker, and delta-minimizing shrinker.
-- [crates/ttlguard-report](file:///home/kingofpirates/Desktop/daksh/crates/ttlguard-report/src/lib.rs) — Markdown and JSON violation report generator.
-- [crates/ttlguard-cli](file:///home/kingofpirates/Desktop/daksh/crates/ttlguard-cli/src/main.rs) — `ttlguard` CLI (`analyze`, `validate`, `fuzz`, `demo`).
-- [contracts/escrow](file:///home/kingofpirates/Desktop/daksh/contracts/escrow/src/lib.rs) — Clean Trustless Work escrow contract passing across 500,000 simulated ledgers.
-- [contracts/escrow-buggy](file:///home/kingofpirates/Desktop/daksh/contracts/escrow-buggy/src/lib.rs) — Planted-bug escrow contract missing TTL extensions on `deposit` and `refund`.
-- [specs/escrow.yaml](file:///home/kingofpirates/Desktop/daksh/specs/escrow.yaml) — YAML invariant spec for the escrow contract.
+TTLGuard verifies Soroban contracts through a four-stage pipeline, which also runs automatically in CI via [ci.yml](file:///home/kingofpirates/Desktop/daksh/.github/workflows/ci.yml) on every push and pull request to `master`/`main`:
+
+```mermaid
+flowchart LR
+    A["Contract Source (.rs)"] --> B["1. Static TTL Analyzer\n(ttlguard analyze --ci)"]
+    C["Invariant Spec (.yaml)"] --> D["2. Spec Validator\n(ttlguard validate)"]
+    B --> D
+    D --> E["3. Ledger-Time Fuzzer & Shrinker\n(ttlguard fuzz)"]
+    E --> F["4. Reports & Repro Tests\n(.md / .json / _repro.rs)"]
+    G["Deployed Contract ID"] --> H["Live RPC TTL Check\n(ttlguard check-deployed)"]
+```
+
+1. **Workspace Tests:** `cargo test --workspace` runs unit and integration tests across the analyzer, spec compiler, and fuzzer harness.
+2. **Static Analysis:** `ttlguard analyze <contract> --ci` parses contract ASTs and fails on unextended persistent writes or reads.
+3. **Spec Validation:** `ttlguard validate <contract> <spec.yaml>` ensures all declared storage keys and time-scoped invariants match the contract.
+4. **Ledger-Time Fuzzing:** `ttlguard fuzz` interleaves contract calls with large ledger advances, detects `live_until_ledger < current_sequence` archival via `env.host().get_stored_entries()`, shrinks counterexamples, and writes `.md`, `.json`, and `.rs` reproduction outputs.
+
+## Program Structure
+
+```text
+.
+├── .github/workflows/
+│   └── ci.yml                  # GitHub Actions CI (tests, analyze, validate, 500k fuzz)
+├── contracts/
+│   ├── escrow/                 # Clean Trustless Work escrow contract (500k-ledger pass)
+│   │   └── src/
+│   │       ├── lib.rs
+│   │       └── types.rs
+│   └── escrow-buggy/           # Planted-bug escrow contract missing extend_ttl calls
+│       └── src/lib.rs
+├── crates/
+│   ├── ttlguard-analyzer/      # syn-based AST static analyzer & TTL rule checks
+│   │   └── src/
+│   │       ├── lib.rs
+│   │       ├── visitor.rs
+│   │       ├── checks.rs
+│   │       └── types.rs
+│   ├── ttlguard-spec/          # YAML invariant parser, validator & .rs repro generator
+│   │   └── src/
+│   │       ├── lib.rs
+│   │       └── repro.rs
+│   ├── ttlguard-harness/       # proptest ledger-time fuzzer, archival detector & shrinker
+│   │   └── src/
+│   │       ├── lib.rs
+│   │       ├── events.rs
+│   │       └── executor.rs
+│   ├── ttlguard-report/        # Markdown & JSON report formatter
+│   │   └── src/lib.rs
+│   └── ttlguard-cli/           # CLI entrypoint (analyze, validate, fuzz, demo, check-deployed)
+│       └── src/
+│           ├── main.rs
+│           └── deployed.rs
+├── specs/
+│   └── escrow.yaml             # Declarative storage & invariant specification
+├── reports/                    # Sample clean/buggy reports and shrunk repro test
+├── docs/
+│   └── architecture.md         # Detailed architecture notes
+├── scripts/
+│   └── demo.sh                 # End-to-end demo script
+└── LICENSE                     # MIT License
+```
 
 ## Quickstart
 
