@@ -1,0 +1,10 @@
+{
+  "contract": "escrow",
+  "target_variant": "clean",
+  "cases_run": 64,
+  "max_ledger_advance": 500000,
+  "passed": true,
+  "static_findings_count": 0,
+  "static_errors_count": 0,
+  "violations": []
+}
